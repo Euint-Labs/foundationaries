@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foundationaries pieces</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #fbfaf6; --ink: #0e0e11; --muted: #77746d; --line: #e4e0d6; --soft: #f1eee6; --bad: #d23c2f; --neon: linear-gradient(90deg, #b8ec00, #d4ff00); --mono: "Geist Mono", ui-monospace, Consolas, monospace; --ui: Inter, ui-sans-serif, system-ui, "Segoe UI", sans-serif; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0e0e11; --ink: #f1eee6; --muted: #8d897f; --line: #26262b; --soft: #18181c; --bad: #ff6b5e; } }
+  :root[data-theme="dark"] { --bg: #0e0e11; --ink: #f1eee6; --muted: #8d897f; --line: #26262b; --soft: #18181c; --bad: #ff6b5e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 var(--ui); }
+  header, main, section { max-width: 1160px; margin: 0 auto; padding: 0 16px; }
+  header { display: flex; justify-content: space-between; align-items: center; padding-top: 14px; padding-bottom: 14px; }
+  h1 { font: 600 15px var(--mono); margin: 0; }
+  h2 { font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; }
+  canvas { display: block; }
+  main { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 32px; align-items: start; padding-bottom: 32px; }
+  #big { width: 400px; height: auto; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  button { font: 500 13px var(--ui); color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; cursor: pointer; }
+  button.main { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .status { min-height: 20px; margin-top: 10px; font-size: 13px; color: var(--muted); }
+  .status.bad { color: var(--bad); }
+  aside { border-top: 2px solid transparent; border-image: var(--neon) 1; padding-top: 12px; }
+  .r { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+  .r span:first-child { color: var(--muted); }
+  .r span:last-child { font-family: var(--mono); text-align: right; }
+  section { padding-bottom: 36px; }
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 20px; }
+  .gallery figure { margin: 0; cursor: pointer; }
+  .gallery canvas { width: 100%; aspect-ratio: 640 / 1024; }
+  figcaption { font: 12px var(--mono); color: var(--muted); margin-top: 6px; }
+  .thumbs { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+  .thumbs canvas { height: 48px; width: 30px; }
+  @media (max-width: 820px) { main { grid-template-columns: 1fr; } #big { width: 100%; max-width: 400px; height: auto; } }
+</style>
+</head>
+<body>
+<header><h1>foundationaries · pieces</h1><button id="theme">theme</button></header>
+<main>
+  <div>
+    <canvas id="big" width="640" height="1024"></canvas>
+    <div class="bar">
+      <button id="passkey" class="main">Sign with passkey</button>
+      <button id="pass">Hand to a new holder</button>
+      <button id="fund">Add to foundation</button>
+      <button id="reset">Reset</button>
+    </div>
+    <div class="bar"><button id="vfull" class="main">Full portrait</button><button id="vframe">Token frame</button></div>
+    <div class="status" id="status"></div>
+  </div>
+  <aside>
+    <h2>Piece</h2>
+    <div class="r"><span>Handoffs</span><span id="floors">0</span></div>
+    <div class="r"><span>Light</span><span id="light">-</span></div>
+    <div class="r"><span>Foundation</span><span id="foundation">0</span></div>
+    <div class="r"><span>Last signed by</span><span id="by">-</span></div>
+  </aside>
+</main>
+<section><h2>Pieces · token frame</h2><div class="gallery" id="gallery"></div></section>
+<section><h2>48 px</h2><div class="thumbs" id="thumbs"></div></section>
+<script>
+const WASM_B64 = "__WASM_B64__";
+const PHASES = ["day", "dawn", "dusk", "night"];
+let ex, mem, W;
+
+function rng(seed) {
+  return () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+const bytes = (n, r) => Uint8Array.from({ length: n }, () => Math.floor(r() * 256));
+const producers = (() => { const r = rng(77); return [bytes(32, r), bytes(32, r)]; })();
+
+function load(piece) {
+  ex.set_count(piece.floors.length);
+  ex.set_foundation(piece.foundation);
+  piece.floors.forEach((f, i) => {
+    const p = ex.floor_ptr(i), view = new Uint8Array(mem.buffer, p, ex.floor_size());
+    view.set(f.sig, 0); view.set(f.producer, 64); view.set(f.hash, 96);
+    new DataView(mem.buffer).setUint32(p + 128, f.hour, true);
+  });
+  ex.settle();
+}
+let view = "full";
+function paint(canvas, piece, mode) {
+  load(piece); ex.render();
+  const framed = (mode ?? "frame") === "frame";
+  if (framed) ex.frame();
+  const H = framed ? 1024 : ex.img_h();
+  canvas.width = W; canvas.height = H;
+  canvas.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(mem.buffer, framed ? ex.frame_ptr() : ex.img_ptr(), W * H * 4).slice(), W, H), 0, 0);
+}
+function simulated(seed, floors, foundation) {
+  const r = rng(seed);
+  return { foundation, floors: Array.from({ length: floors }, () => ({ sig: bytes(64, r), producer: producers[r() < 0.7 ? 0 : 1], hash: bytes(32, r), hour: Math.floor(r() * 24), by: "holder" })) };
+}
+
+let mine = simulated(4, 5, 1800);
+const status = (t, bad) => { const s = document.getElementById("status"); s.textContent = t; s.className = "status" + (bad ? " bad" : ""); };
+function show() {
+  paint(document.getElementById("big"), mine, view);
+  document.getElementById("vfull").className = view === "full" ? "main" : "";
+  document.getElementById("vframe").className = view === "frame" ? "main" : "";
+  const n = mine.floors.length;
+  document.getElementById("floors").textContent = n;
+  document.getElementById("light").textContent = n ? PHASES[ex.phase_of(mine.floors[n - 1].hour)] : "-";
+  document.getElementById("foundation").textContent = `${mine.foundation} raw`;
+  document.getElementById("by").textContent = n ? mine.floors[n - 1].by : "-";
+}
+const rand = (n) => crypto.getRandomValues(new Uint8Array(n));
+function derToRS(der) {
+  let i = 2;
+  const part = () => { i++; const len = der[i++]; let v = der.slice(i, i + len); i += len; while (v.length > 32 && v[0] === 0) v = v.slice(1); const out = new Uint8Array(32); out.set(v, 32 - v.length); return out; };
+  const r = part(), s = part(); const sig = new Uint8Array(64); sig.set(r, 0); sig.set(s, 32); return sig;
+}
+let credential = null;
+async function passkeySign() {
+  if (!window.PublicKeyCredential) return status("This browser has no passkey support", true);
+  try {
+    status("Confirm with your passkey");
+    if (!credential) credential = await navigator.credentials.create({ publicKey: { challenge: rand(32), rp: { name: "Foundationaries sample" }, user: { id: rand(16), name: "foundationaries-sample", displayName: "Foundationaries sample" }, pubKeyCredParams: [{ type: "public-key", alg: -7 }], authenticatorSelection: { userVerification: "required", residentKey: "discouraged" }, timeout: 60000 } });
+    const a = await navigator.credentials.get({ publicKey: { challenge: rand(32), allowCredentials: [{ type: "public-key", id: credential.rawId }], userVerification: "required", timeout: 60000 } });
+    mine.floors.push({ sig: derToRS(new Uint8Array(a.response.signature)), producer: producers[Math.random() < 0.7 ? 0 : 1], hash: rand(32), hour: new Date().getUTCHours(), by: "your passkey" });
+    show(); status("Signed");
+  } catch (e) { status(e && e.name === "NotAllowedError" ? "You cancelled it" : `Passkey error: ${e && e.message ? e.message : e}`, true); }
+}
+document.getElementById("passkey").onclick = passkeySign;
+document.getElementById("pass").onclick = () => { mine.floors.push({ sig: rand(64), producer: producers[Math.random() < 0.7 ? 0 : 1], hash: rand(32), hour: Math.floor(Math.random() * 24), by: `holder ${mine.floors.length + 1}` }); show(); status(""); };
+document.getElementById("fund").onclick = () => { mine.foundation += 1200; show(); };
+document.getElementById("vfull").onclick = () => { view = "full"; show(); };
+document.getElementById("vframe").onclick = () => { view = "frame"; show(); };
+document.getElementById("reset").onclick = () => { mine = { foundation: 0, floors: [] }; show(); status(""); };
+document.getElementById("theme").onclick = () => { const r = document.documentElement; const dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; r.dataset.theme = dark ? "light" : "dark"; };
+
+(async () => {
+  const { instance } = await WebAssembly.instantiate(Uint8Array.from(atob(WASM_B64), (c) => c.charCodeAt(0)), {});
+  ex = instance.exports; mem = ex.memory; W = ex.img_w();
+  const picks = [[11, 1, 0], [23, 3, 600], [5, 4, 2400], [41, 6, 900], [8, 8, 5000], [66, 10, 12000], [72, 12, 300], [91, 15, 3000], [17, 18, 20000], [33, 22, 7000], [55, 28, 1500], [77, 36, 40000]];
+  const g = document.getElementById("gallery"), t = document.getElementById("thumbs");
+  for (const [seed, floors, foundation] of picks) {
+    const piece = simulated(seed, floors, foundation);
+    const fig = document.createElement("figure"), c = document.createElement("canvas");
+    paint(c, piece);
+    const cap = document.createElement("figcaption");
+    cap.textContent = `${floors} · ${PHASES[ex.phase_of(piece.floors[floors - 1].hour)]}${foundation ? ` · ${foundation}` : ""}`;
+    fig.onclick = () => { mine = JSON.parse(JSON.stringify(piece, (k, v) => v instanceof Uint8Array ? Array.from(v) : v), (k, v) => Array.isArray(v) && v.length && typeof v[0] === "number" ? Uint8Array.from(v) : v); show(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+    fig.append(c, cap); g.append(fig);
+    const th = document.createElement("canvas"); paint(th, piece); t.append(th);
+  }
+  show();
+})();
+</script>
+</body>
+</html>

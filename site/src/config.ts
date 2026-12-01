@@ -1,0 +1,11 @@
+export const RPC = "https://rpc.betanet.thru.org";
+export const NETWORK = "betanet";
+export const PROGRAM = "taihCHSCSbe0b0lugbGReDUpGQzPTBtMf3Sq5hHLh28qrO";
+export const PASSKEY_MANAGER = "taPASSIvjIgz2kZ1CIIhvbT00XV9Ve5kZ2I9uDLanzIgbA";
+export const WALLET_URL = "https://app.tid.sh/embedded";
+export const API_KEY: string | undefined = import.meta.env.VITE_THRU_API_KEY || undefined;
+export const THRU_DECIMALS = 9;
+export const TRACK_MS = 60000;
+const EXPLORER = "https://scan.thru.org";
+export const txUrl = (sig: string) => `${EXPLORER}/tx/${sig}?network=${NETWORK}`;
+export const addressUrl = (a: string) => `${EXPLORER}/address/${a}?network=${NETWORK}`;

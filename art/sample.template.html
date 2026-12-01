@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foundationaries sample</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #fbfaf6; --ink: #0e0e11; --muted: #77746d; --line: #e4e0d6; --soft: #f1eee6; --bad: #d23c2f; --neon: linear-gradient(90deg, #b8ec00, #d4ff00); --mono: "Geist Mono", ui-monospace, Consolas, monospace; --ui: Inter, ui-sans-serif, system-ui, "Segoe UI", sans-serif; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0e0e11; --ink: #f1eee6; --muted: #8d897f; --line: #26262b; --soft: #18181c; --bad: #ff6b5e; } }
+  :root[data-theme="dark"] { --bg: #0e0e11; --ink: #f1eee6; --muted: #8d897f; --line: #26262b; --soft: #18181c; --bad: #ff6b5e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 var(--ui); }
+  header, main, section { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
+  header { display: flex; justify-content: space-between; align-items: center; padding-top: 14px; padding-bottom: 14px; }
+  h1 { font: 600 15px var(--mono); margin: 0; }
+  h2 { font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; }
+  canvas { display: block; }
+  .sky { overflow-x: auto; padding-bottom: 6px; }
+  #skyline { height: 220px; width: auto; }
+  main { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 32px; align-items: start; padding-top: 28px; padding-bottom: 32px; }
+  #big { width: 320px; height: 512px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  button { font: 500 13px var(--ui); color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; cursor: pointer; }
+  button.main { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .status { min-height: 20px; margin-top: 10px; font-size: 13px; color: var(--muted); }
+  .status.bad { color: var(--bad); }
+  aside { border-top: 2px solid transparent; border-image: var(--neon) 1; padding-top: 12px; }
+  .r { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+  .r span:first-child { color: var(--muted); }
+  .r span:last-child { font-family: var(--mono); text-align: right; }
+  section { padding-bottom: 32px; }
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 20px; }
+  .gallery figure { margin: 0; }
+  .gallery canvas { width: 120px; height: 192px; }
+  figcaption { font: 12px var(--mono); color: var(--muted); margin-top: 6px; }
+  .thumbs { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+  .thumbs canvas { height: 48px; width: 30px; }
+  @media (max-width: 720px) { main { grid-template-columns: 1fr; } #big { width: 100%; max-width: 320px; height: auto; aspect-ratio: 320 / 512; } #skyline { height: 160px; } }
+</style>
+</head>
+<body>
+<header><h1>foundationaries</h1><button id="theme">theme</button></header>
+<section><h2>Skyline</h2><div class="sky"><canvas id="skyline"></canvas></div></section>
+<main>
+  <div>
+    <canvas id="big" width="320" height="512"></canvas>
+    <div class="bar">
+      <button id="passkey" class="main">Sign with passkey</button>
+      <button id="pass">Hand to a new holder</button>
+      <button id="reset">Reset</button>
+    </div>
+    <div class="status" id="status"></div>
+  </div>
+  <aside>
+    <h2>Yours</h2>
+    <div class="r"><span>Handoffs</span><span id="floors">0</span></div>
+    <div class="r"><span>Lean</span><span id="lean">-</span></div>
+    <div class="r"><span>Last signed by</span><span id="by">-</span></div>
+    <div class="r"><span>Validator</span><span id="validator">-</span></div>
+  </aside>
+</main>
+<section><h2>Pieces</h2><div class="gallery" id="gallery"></div></section>
+<section><h2>48 px</h2><div class="thumbs" id="thumbs"></div></section>
+<script>
+const WASM_B64 = "__WASM_B64__";
+const W = 40, H = 64, GROUND = H - 5, MINE_AT = 17, SKY_COUNT = 40;
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const BASE = ["#e6e2d8", "#141418", "#9a968e", "#c9c5bc", "#5f5c57", "#3a3a46"].map(hex);
+const ACCENTS = ["#e2453a", "#ffd36b", "#93e6df", "#b8ec00"].map(hex);
+const VALIDATORS = ["terracotta", "coral", "sand", "sage"];
+let ex, mem;
+
+function rng(seed) {
+  return () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+const mixw = (b) => { let h = (b[0] | (b[1] << 8) | (b[2] << 16) | (b[3] << 24)) >>> 0; h ^= h >>> 16; h = Math.imul(h, 0x7FEB352D) >>> 0; h ^= h >>> 15; h = Math.imul(h, 0x846CA68B) >>> 0; h ^= h >>> 16; return h >>> 0; };
+const bytes = (n, r) => Uint8Array.from({ length: n }, () => Math.floor(r() * 256));
+const producers = (() => { const r = rng(77); return Array.from({ length: 5 }, (_, i) => { const b = bytes(32, r); for (let s = 0; ; s++) { b[0] = s; const h = mixw(b); if (h % 4 === i % 4) return b; } }); })();
+
+function sign(assertion, producer) {
+  new Uint8Array(mem.buffer, ex.assertion_ptr(), 64).set(assertion);
+  new Uint8Array(mem.buffer, ex.producer_ptr(), 32).set(producer);
+  ex.add();
+}
+
+const PW = 320, PH = 512;
+function paint(canvas) {
+  ex.paint_piece();
+  const ctx = canvas.getContext("2d");
+  ctx.putImageData(new ImageData(new Uint8ClampedArray(mem.buffer, ex.piece_ptr(), PW * PH * 4).slice(), PW, PH), 0, 0);
+}
+
+function build(seed, floors) {
+  const r = rng(seed);
+  ex.reset();
+  for (let i = 0; i < floors; i++) sign(bytes(64, r), producers[Math.floor(r() * producers.length)]);
+}
+
+const mine = { history: [] };
+function replay() {
+  ex.reset();
+  for (const s of mine.history) sign(s.assertion, s.producer);
+}
+
+function skyline() {
+  const plan = [];
+  const r = rng(909);
+  const load = (k) => { if (k === MINE_AT) replay(); else build(5000 + k, plan[k].floors); };
+  for (let k = 0; k < SKY_COUNT; k++) plan.push({ floors: 1 + Math.floor(Math.pow(r(), 2.5) * 34) });
+  let width = 4;
+  for (let k = 0; k < SKY_COUNT; k++) { load(k); ex.bounds(); plan[k].lo = ex.lo(); plan[k].hi = ex.hi(); width += plan[k].hi - plan[k].lo - 6; }
+  width = ex.sky_begin(width);
+  let at = 2, mine = null;
+  for (let k = 0; k < SKY_COUNT; k++) {
+    load(k);
+    ex.sky_add(at - plan[k].lo);
+    if (k === MINE_AT) mine = { x: at, w: plan[k].hi - plan[k].lo };
+    at += plan[k].hi - plan[k].lo - 6;
+  }
+  const c = document.getElementById("skyline");
+  c.width = width; c.height = PH;
+  const ctx = c.getContext("2d");
+  ctx.putImageData(new ImageData(new Uint8ClampedArray(mem.buffer, ex.sky_ptr(), width * PH * 4).slice(), width, PH), 0, 0);
+  ctx.fillStyle = "#0e0e11";
+  ctx.fillRect(mine.x, PH - 22, mine.w, 6);
+  const box = c.parentElement, scale = c.clientHeight / PH;
+  c.style.width = `${width * scale}px`;
+  box.scrollLeft = Math.max(0, (mine.x + mine.w / 2) * scale - box.clientWidth / 2);
+}
+
+function showMine(last) {
+  replay();
+  paint(document.getElementById("big"));
+  const n = ex.floors(), lean = ex.lean();
+  document.getElementById("floors").textContent = n;
+  document.getElementById("lean").textContent = !n ? "-" : lean === 0 ? "upright" : `${Math.abs(lean)} px ${lean < 0 ? "left" : "right"}`;
+  document.getElementById("by").textContent = last ? last.by : "-";
+  document.getElementById("validator").textContent = n ? VALIDATORS[ex.tex_of(n - 1)] : "-";
+  skyline();
+}
+
+const status = (t, bad) => { const s = document.getElementById("status"); s.textContent = t; s.className = "status" + (bad ? " bad" : ""); };
+const rand = (n) => crypto.getRandomValues(new Uint8Array(n));
+
+function derToRS(der) {
+  let i = 2;
+  const part = () => { i++; const len = der[i++]; let v = der.slice(i, i + len); i += len; while (v.length > 32 && v[0] === 0) v = v.slice(1); const out = new Uint8Array(32); out.set(v, 32 - v.length); return out; };
+  const r = part(), s = part();
+  const sig = new Uint8Array(64); sig.set(r, 0); sig.set(s, 32);
+  return sig;
+}
+
+let credential = null;
+async function passkeySign() {
+  if (!window.PublicKeyCredential) return status("This browser has no passkey support", true);
+  try {
+    status("Confirm with your passkey");
+    if (!credential) {
+      credential = await navigator.credentials.create({ publicKey: { challenge: rand(32), rp: { name: "Foundationaries sample" },
+        user: { id: rand(16), name: "foundationaries-sample", displayName: "Foundationaries sample" }, pubKeyCredParams: [{ type: "public-key", alg: -7 }],
+        authenticatorSelection: { userVerification: "required", residentKey: "discouraged" }, timeout: 60000 } });
+      status("Passkey ready. Confirm once more to sign");
+    }
+    const a = await navigator.credentials.get({ publicKey: { challenge: rand(32), allowCredentials: [{ type: "public-key", id: credential.rawId }], userVerification: "required", timeout: 60000 } });
+    const entry = { assertion: derToRS(new Uint8Array(a.response.signature)), producer: producers[Math.floor(Math.random() * producers.length)], by: "your passkey" };
+    mine.history.push(entry);
+    showMine(entry);
+    status("Signed");
+  } catch (e) {
+    status(e && e.name === "NotAllowedError" ? "You cancelled it" : `Passkey error: ${e && e.message ? e.message : e}`, true);
+  }
+}
+
+function handOn() {
+  const entry = { assertion: rand(64), producer: producers[Math.floor(Math.random() * producers.length)], by: `holder ${mine.history.length + 1}` };
+  mine.history.push(entry);
+  showMine(entry);
+  status("");
+}
+
+function gallery() {
+  const g = document.getElementById("gallery"), t = document.getElementById("thumbs");
+  for (const [seed, floors] of [[11, 1], [23, 4], [5, 9], [41, 16], [8, 24], [66, 34], [72, 48]]) {
+    build(seed, floors);
+    const fig = document.createElement("figure"), c = document.createElement("canvas");
+    c.width = PW; c.height = PH; paint(c);
+    const cap = document.createElement("figcaption");
+    const lean = ex.lean();
+    cap.textContent = `${ex.floors()}${lean ? ` · lean ${Math.abs(lean)}` : ""}`;
+    fig.append(c, cap); g.append(fig);
+    const th = document.createElement("canvas"); th.width = PW; th.height = PH; paint(th); t.append(th);
+  }
+}
+
+document.getElementById("passkey").onclick = passkeySign;
+document.getElementById("pass").onclick = handOn;
+document.getElementById("reset").onclick = () => { mine.history = []; showMine(); status(""); };
+document.getElementById("theme").onclick = () => { const r = document.documentElement; const dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; r.dataset.theme = dark ? "light" : "dark"; };
+
+(async () => {
+  const { instance } = await WebAssembly.instantiate(Uint8Array.from(atob(WASM_B64), (c) => c.charCodeAt(0)), {});
+  ex = instance.exports; mem = ex.memory;
+  gallery();
+  const r = rng(4);
+  for (let i = 0; i < 6; i++) mine.history.push({ assertion: bytes(64, r), producer: producers[i % 5], by: `holder ${i + 1}` });
+  showMine(mine.history[mine.history.length - 1]);
+})();
+</script>
+</body>
+</html>

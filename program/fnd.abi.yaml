@@ -1,0 +1,732 @@
+abi:
+  package: "euintlabs.program.foundationaries"
+  name: "Foundationaries"
+  abi-version: 1
+  package-version: "0.3.0"
+  description: "Foundationaries: buildings raised by passkey signatures, settled on chain"
+  imports: []
+  options:
+    program-metadata:
+      root-types:
+        instruction-root: "FndInstruction"
+        account-root: "FndProgramAccount"
+        errors: null
+        events: "FndEvent"
+types:
+  - name: "Pubkey"
+    kind:
+      struct:
+        packed: true
+        fields:
+          - name: "bytes"
+            field-type:
+              array:
+                size:
+                  literal:
+                    u64: 32
+                element-type:
+                  primitive: "u8"
+  - name: "Hash"
+    kind:
+      struct:
+        packed: true
+        fields:
+          - name: "bytes"
+            field-type:
+              array:
+                size:
+                  literal:
+                    u64: 32
+                element-type:
+                  primitive: "u8"
+  - name: "Params"
+    kind:
+      struct:
+        packed: true
+        fields:
+          - name: "price"
+            field-type:
+              primitive: "u64"
+          - name: "edition"
+            field-type:
+              primitive: "u32"
+          - name: "max_floors"
+            field-type:
+              primitive: "u16"
+          - name: "dev_bps"
+            field-type:
+              primitive: "u16"
+          - name: "foundation_bps"
+            field-type:
+              primitive: "u16"
+          - name: "liquidity_bps"
+            field-type:
+              primitive: "u16"
+          - name: "demolish_bps"
+            field-type:
+              primitive: "u16"
+          - name: "reserved"
+            field-type:
+              primitive: "u16"
+          - name: "burn_base"
+            field-type:
+              primitive: "u64"
+          - name: "burn_step"
+            field-type:
+              primitive: "u64"
+  - name: "FndInstruction"
+    kind:
+      struct:
+        packed: true
+        fields:
+          - name: "instruction_type"
+            field-type:
+              primitive: "u32"
+          - name: "payload"
+            field-type:
+              enum:
+                packed: true
+                tag-ref:
+                  field-ref:
+                    path:
+                      - "instruction_type"
+                variants:
+                  - name: "init"
+                    tag-value: 0
+                    variant-type:
+                      type-ref:
+                        name: "InitArgs"
+                  - name: "mint"
+                    tag-value: 1
+                    variant-type:
+                      type-ref:
+                        name: "MintArgs"
+                  - name: "transfer"
+                    tag-value: 2
+                    variant-type:
+                      type-ref:
+                        name: "TransferArgs"
+                  - name: "sign"
+                    tag-value: 3
+                    variant-type:
+                      type-ref:
+                        name: "SignArgs"
+                  - name: "add_foundation"
+                    tag-value: 4
+                    variant-type:
+                      type-ref:
+                        name: "FoundationArgs"
+                  - name: "demolish"
+                    tag-value: 5
+                    variant-type:
+                      type-ref:
+                        name: "DemolishArgs"
+                  - name: "set_params"
+                    tag-value: 6
+                    variant-type:
+                      type-ref:
+                        name: "SetParamsArgs"
+                  - name: "set_paused"
+                    tag-value: 7
+                    variant-type:
+                      type-ref:
+                        name: "SetPausedArgs"
+                  - name: "set_fnd"
+                    tag-value: 8
+                    variant-type:
+                      type-ref:
+                        name: "SetFndArgs"
+                  - name: "stage_liquidity"
+                    tag-value: 9
+                    variant-type:
+                      type-ref:
+                        name: "StageArgs"
+                  - name: "add_liquidity"
+                    tag-value: 10
+                    variant-type:
+                      type-ref:
+                        name: "PoolArgs"
+                  - name: "set_growth"
+                    tag-value: 11
+                    variant-type:
+                      type-ref:
+                        name: "SetGrowthArgs"
+                  - name: "set_guests"
+                    tag-value: 12
+                    variant-type:
+                      type-ref:
+                        name: "SetGuestsArgs"
+  - name: "InitArgs"
+    kind:
+      struct:
+        packed: true
+        fields:
+          - name: "collection_idx"
+            field-type:
+              primitive: "u16"
+          - name: "reserved"
+            field-type:
+              primitive: "u16"
+          - name: "params"
+            field-type:
+              type-ref:
+                name: "Params"
+          - name: "dev"
+            field-type:
+              type-ref:
+                name: "Pubkey"
+          - name: "proof_size"
+            field-type:
+              primitive: "u32"
+          - name: "proof"
+            field-type:
+              array:
+                size:
+                  field-ref:
+                    path:
+                      - "proof_size"
+                element-type:
+                  primitive: "u8"
+  - name: "MintArgs"
+    kind:
+      struct:
+        packed: true
+        fields:
+          - name: "collection_idx"
+            field-type:
+              primitive: "u16"
+          - name: "piece_idx"
+            field-type:
+              primitive: "u16"
+          - name: "payer_idx"
+            field-type:
+              primitive: "u16"
+          - name: "dev_idx"
+            field-type:
+              primitive: "u16"
+          - name: "proof_size"
+            field-type:
+              primitive: "u32"
+          - name: "proof"
+            field-type:
+              array:
+                size:
+                  field-ref:
+                    path:
+                      - "proof_size"
+                element-type:
+                  primitive: "u8"
+  - name: "TransferArgs"
+    kind:
+      struct:
+        packed: true
+        fields:
+          - name: "collection_idx"
+            field-type:
+              primitive: "u16"
+          - name: "piece_idx"
+            field-type:
+              primitive: "u16"
+          - name: "new_owner"
+            field-type:
+              type-ref:
+                name: "Pubkey"
+  - name: "SignArgs"
+    kind:
+      struct:
+        packed: true
+        fields:
+          - name: "collection_idx"
+            field-type:
+              primitive: "u16"
+          - name: "piece_idx"
+            field-type:
+              primitive: "u16"
+          - name: "signer_idx"
+            field-type:
+              primitive: "u16"
+          - name: "signer_fnd_idx"
+            field-type:
+              primitive: "u16"
+  - name: "FoundationArgs"
+    kind:
+      struct:
+        packed: true
+        fields:
+          - name: "collection_idx"
+            field-type:
+              primitive: "u16"
+          - name: "piece_idx"
+            field-type:
+              primitive: "u16"
+          - name: "payer_idx"
+            field-type:
+              primitive: "u16"
+          - name: "reserved"
+            field-type:
+              primitive: "u16"
+          - name: "amount"
+            field-type:
+              primitive: "u64"
+  - name: "DemolishArgs"
+    kind:
+      struct:
+        packed: true
+        fields:
+          - name: "collection_idx"
+            field-type:
+              primitive: "u16"
+          - name: "piece_idx"
+            field-type:
+              primitive: "u16"
+          - name: "owner_idx"
+            field-type:
+              primitive: "u16"
+          - name: "dev_idx"
+            field-type:
+              primitive: "u16"
+  - name: "SetParamsArgs"
+    kind:
+      struct:
+        packed: true
+        fields:
+          - name: "collection_idx"
+            field-type:
+              primitive: "u16"
+          - name: "reserved"
+            field-type:
+              primitive: "u16"
+          - name: "params"
+            field-type:
+              type-ref:
+                name: "Params"
+  - name: "SetPausedArgs"
+    kind:
+      struct:
+        packed: true
+        fields:
+          - name: "collection_idx"
+            field-type:
+              primitive: "u16"
+          - name: "paused"
+            field-type:
+              primitive: "u8"
+  - name: "SetFndArgs"
+    kind:
+      struct:
+        packed: true
+        fields:
+          - name: "collection_idx"
+            field-type:
+              primitive: "u16"
+          - name: "reserved"
+            field-type:
+              primitive: "u16"
+          - name: "fnd_mint"
+            field-type:
+              type-ref:
+                name: "Pubkey"
+          - name: "fnd_reserve"
+            field-type:
+              type-ref:
+                name: "Pubkey"
+          - name: "wthru_reserve"
+            field-type:
+              type-ref:
+                name: "Pubkey"
+          - name: "lp_reserve"
+            field-type:
+              type-ref:
+                name: "Pubkey"
+          - name: "pool"
+            field-type:
+              type-ref:
+                name: "Pubkey"
+          - name: "fnd_per_mint"
+            field-type:
+              primitive: "u64"
+          - name: "fnd_supply"
+            field-type:
+              primitive: "u64"
+  - name: "StageArgs"
+    kind:
+      struct:
+        packed: true
+        fields:
+          - name: "collection_idx"
+            field-type:
+              primitive: "u16"
+          - name: "wthru_program_idx"
+            field-type:
+              primitive: "u16"
+          - name: "wthru_vault_idx"
+            field-type:
+              primitive: "u16"
+          - name: "wthru_mint_idx"
+            field-type:
+              primitive: "u16"
+          - name: "fnd_mint_idx"
+            field-type:
+              primitive: "u16"
+          - name: "fnd_reserve_idx"
+            field-type:
+              primitive: "u16"
+          - name: "wthru_reserve_idx"
+            field-type:
+              primitive: "u16"
+          - name: "token_program_idx"
+            field-type:
+              primitive: "u16"
+          - name: "pool_idx"
+            field-type:
+              primitive: "u16"
+          - name: "vault_one_idx"
+            field-type:
+              primitive: "u16"
+          - name: "vault_two_idx"
+            field-type:
+              primitive: "u16"
+  - name: "PoolArgs"
+    kind:
+      struct:
+        packed: true
+        fields:
+          - name: "collection_idx"
+            field-type:
+              primitive: "u16"
+          - name: "fnd_reserve_idx"
+            field-type:
+              primitive: "u16"
+          - name: "wthru_reserve_idx"
+            field-type:
+              primitive: "u16"
+          - name: "lp_reserve_idx"
+            field-type:
+              primitive: "u16"
+          - name: "amm_program_idx"
+            field-type:
+              primitive: "u16"
+          - name: "pool_idx"
+            field-type:
+              primitive: "u16"
+          - name: "vault_one_idx"
+            field-type:
+              primitive: "u16"
+          - name: "vault_two_idx"
+            field-type:
+              primitive: "u16"
+          - name: "lp_mint_idx"
+            field-type:
+              primitive: "u16"
+          - name: "token_program_idx"
+            field-type:
+              primitive: "u16"
+  - name: "SetGrowthArgs"
+    kind:
+      struct:
+        packed: true
+        fields:
+          - name: "collection_idx"
+            field-type:
+              primitive: "u16"
+          - name: "holder_mult"
+            field-type:
+              primitive: "u16"
+          - name: "cooldown_ns"
+            field-type:
+              primitive: "u64"
+          - name: "guest_fee"
+            field-type:
+              primitive: "u64"
+  - name: "SetGuestsArgs"
+    kind:
+      struct:
+        packed: true
+        fields:
+          - name: "collection_idx"
+            field-type:
+              primitive: "u16"
+          - name: "piece_idx"
+            field-type:
+              primitive: "u16"
+          - name: "closed"
+            field-type:
+              primitive: "u8"
+          - name: "reserved"
+            field-type:
+              array:
+                size:
+                  literal:
+                    u64: 3
+                element-type:
+                  primitive: "u8"
+  - name: "FndProgramAccount"
+    kind:
+      struct:
+        packed: true
+        fields:
+          - name: "account_type"
+            field-type:
+              primitive: "u8"
+          - name: "payload"
+            field-type:
+              enum:
+                packed: true
+                tag-ref:
+                  field-ref:
+                    path:
+                      - "account_type"
+                variants:
+                  - name: "collection"
+                    tag-value: 1
+                    variant-type:
+                      type-ref:
+                        name: "Collection"
+                  - name: "piece"
+                    tag-value: 2
+                    variant-type:
+                      type-ref:
+                        name: "Piece"
+  - name: "Collection"
+    kind:
+      struct:
+        packed: true
+        fields:
+          - name: "paused"
+            field-type:
+              primitive: "u8"
+          - name: "reserved"
+            field-type:
+              primitive: "u16"
+          - name: "minted"
+            field-type:
+              primitive: "u32"
+          - name: "liquidity_pending"
+            field-type:
+              primitive: "u64"
+          - name: "params"
+            field-type:
+              type-ref:
+                name: "Params"
+          - name: "authority"
+            field-type:
+              type-ref:
+                name: "Pubkey"
+          - name: "dev"
+            field-type:
+              type-ref:
+                name: "Pubkey"
+          - name: "fnd_mint"
+            field-type:
+              type-ref:
+                name: "Pubkey"
+          - name: "fnd_per_mint"
+            field-type:
+              primitive: "u64"
+          - name: "fnd_supply"
+            field-type:
+              primitive: "u64"
+          - name: "fnd_released"
+            field-type:
+              primitive: "u64"
+          - name: "fnd_pending"
+            field-type:
+              primitive: "u64"
+          - name: "fnd_reserve"
+            field-type:
+              type-ref:
+                name: "Pubkey"
+          - name: "wthru_reserve"
+            field-type:
+              type-ref:
+                name: "Pubkey"
+          - name: "lp_reserve"
+            field-type:
+              type-ref:
+                name: "Pubkey"
+          - name: "pool"
+            field-type:
+              type-ref:
+                name: "Pubkey"
+          - name: "cooldown_ns"
+            field-type:
+              primitive: "u64"
+          - name: "guest_fee"
+            field-type:
+              primitive: "u64"
+          - name: "holder_mult"
+            field-type:
+              primitive: "u16"
+          - name: "growth_reserved"
+            field-type:
+              array:
+                size:
+                  literal:
+                    u64: 3
+                element-type:
+                  primitive: "u16"
+  - name: "Floor"
+    kind:
+      struct:
+        packed: true
+        fields:
+          - name: "signer"
+            field-type:
+              type-ref:
+                name: "Pubkey"
+          - name: "sig"
+            field-type:
+              array:
+                size:
+                  literal:
+                    u64: 64
+                element-type:
+                  primitive: "u8"
+          - name: "producer"
+            field-type:
+              type-ref:
+                name: "Pubkey"
+          - name: "hash"
+            field-type:
+              type-ref:
+                name: "Hash"
+          - name: "block_time"
+            field-type:
+              primitive: "u64"
+          - name: "x"
+            field-type:
+              primitive: "i8"
+          - name: "w"
+            field-type:
+              primitive: "u8"
+          - name: "dx"
+            field-type:
+              primitive: "i8"
+          - name: "reserved"
+            field-type:
+              array:
+                size:
+                  literal:
+                    u64: 5
+                element-type:
+                  primitive: "u8"
+  - name: "Piece"
+    kind:
+      struct:
+        packed: true
+        fields:
+          - name: "state"
+            field-type:
+              primitive: "u8"
+          - name: "signable"
+            field-type:
+              primitive: "u8"
+          - name: "floors"
+            field-type:
+              primitive: "u8"
+          - name: "id"
+            field-type:
+              primitive: "u32"
+          - name: "owner"
+            field-type:
+              type-ref:
+                name: "Pubkey"
+          - name: "minted_slot"
+            field-type:
+              primitive: "u64"
+          - name: "floor"
+            field-type:
+              array:
+                size:
+                  field-ref:
+                    path:
+                      - "floors"
+                element-type:
+                  type-ref:
+                    name: "Floor"
+  - name: "FndEvent"
+    kind:
+      struct:
+        packed: true
+        fields:
+          - name: "event_type"
+            field-type:
+              primitive: "u64"
+          - name: "payload"
+            field-type:
+              enum:
+                packed: true
+                tag-ref:
+                  field-ref:
+                    path:
+                      - "event_type"
+                variants:
+                  - name: "minted"
+                    tag-value: 1
+                    variant-type:
+                      type-ref:
+                        name: "Event"
+                  - name: "signed"
+                    tag-value: 2
+                    variant-type:
+                      type-ref:
+                        name: "Event"
+                  - name: "transferred"
+                    tag-value: 3
+                    variant-type:
+                      type-ref:
+                        name: "Event"
+                  - name: "foundation"
+                    tag-value: 4
+                    variant-type:
+                      type-ref:
+                        name: "Event"
+                  - name: "demolished"
+                    tag-value: 5
+                    variant-type:
+                      type-ref:
+                        name: "Event"
+                  - name: "staged"
+                    tag-value: 6
+                    variant-type:
+                      type-ref:
+                        name: "Event"
+                  - name: "pooled"
+                    tag-value: 7
+                    variant-type:
+                      type-ref:
+                        name: "Event"
+                  - name: "guests"
+                    tag-value: 8
+                    variant-type:
+                      type-ref:
+                        name: "Event"
+  - name: "Event"
+    kind:
+      struct:
+        packed: true
+        fields:
+          - name: "id"
+            field-type:
+              primitive: "u32"
+          - name: "floors"
+            field-type:
+              primitive: "u8"
+          - name: "reserved"
+            field-type:
+              array:
+                size:
+                  literal:
+                    u64: 3
+                element-type:
+                  primitive: "u8"
+          - name: "who"
+            field-type:
+              type-ref:
+                name: "Pubkey"
+          - name: "amount"
+            field-type:
+              primitive: "u64"
+          - name: "slot"
+            field-type:
+              primitive: "u64"

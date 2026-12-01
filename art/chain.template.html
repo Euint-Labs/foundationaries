@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foundationaries betanet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #fbfaf6; --ink: #0e0e11; --muted: #77746d; --line: #e4e0d6; --soft: #f1eee6; --bad: #d23c2f; --neon: linear-gradient(90deg, #b8ec00, #d4ff00); --mono: "Geist Mono", ui-monospace, Consolas, monospace; --ui: Inter, ui-sans-serif, system-ui, "Segoe UI", sans-serif; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0e0e11; --ink: #f1eee6; --muted: #8d897f; --line: #26262b; --soft: #18181c; --bad: #ff6b5e; } }
+  :root[data-theme="dark"] { --bg: #0e0e11; --ink: #f1eee6; --muted: #8d897f; --line: #26262b; --soft: #18181c; --bad: #ff6b5e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 var(--ui); }
+  header, main, section { max-width: 1160px; margin: 0 auto; padding: 0 16px; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 14px; padding-bottom: 14px; }
+  h1 { font: 600 15px var(--mono); margin: 0; }
+  h2 { font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; }
+  canvas { display: block; }
+  main { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 32px; align-items: start; padding-bottom: 32px; }
+  #big { width: 400px; height: auto; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  button { font: 500 13px var(--ui); color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; cursor: pointer; }
+  button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  aside { border-top: 2px solid transparent; border-image: var(--neon) 1; padding-top: 12px; min-width: 0; }
+  .r { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+  .r span:first-child { color: var(--muted); }
+  .r span:last-child { font-family: var(--mono); text-align: right; overflow-wrap: anywhere; }
+  table { width: 100%; border-collapse: collapse; margin-top: 18px; font: 12px var(--mono); }
+  th { text-align: left; font-weight: 500; color: var(--muted); padding: 6px 6px 6px 0; border-bottom: 1px solid var(--line); }
+  td { padding: 6px 6px 6px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .scroll { overflow-x: auto; }
+  section { padding-bottom: 36px; }
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 20px; }
+  .gallery figure { margin: 0; cursor: pointer; }
+  .gallery figure.sel canvas { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .gallery canvas { width: 100%; aspect-ratio: 640 / 1024; }
+  figcaption { font: 12px var(--mono); color: var(--muted); margin-top: 6px; }
+  .gone canvas { opacity: .45; }
+  .thumbs { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+  .thumbs canvas { height: 48px; width: 30px; }
+  .meta { font: 12px var(--mono); color: var(--muted); }
+  @media (max-width: 820px) { main { grid-template-columns: 1fr; } #big { width: 100%; max-width: 400px; } }
+</style>
+</head>
+<body>
+<header><h1>foundationaries · betanet</h1><span class="meta" id="read"></span><button id="theme">theme</button></header>
+<main>
+  <div>
+    <canvas id="big" width="640" height="1024"></canvas>
+    <div class="bar" id="views"><button data-v="full" class="on">Full portrait</button><button data-v="frame">Token frame</button></div>
+    <div class="bar" id="lights"><button data-p="-1" class="on">Chain</button><button data-p="1">Dawn</button><button data-p="0">Day</button><button data-p="2">Dusk</button><button data-p="3">Night</button></div>
+  </div>
+  <aside>
+    <h2 id="title">Piece</h2>
+    <div class="r"><span>State</span><span id="state">-</span></div>
+    <div class="r"><span>Floors</span><span id="floors">-</span></div>
+    <div class="r"><span>Light</span><span id="light">-</span></div>
+    <div class="r"><span>Foundation</span><span id="foundation">-</span></div>
+    <div class="r"><span>Holder</span><span id="owner">-</span></div>
+    <div class="r"><span>Minted slot</span><span id="slot">-</span></div>
+    <div class="scroll"><table><thead><tr><th>Floor</th><th>Signer</th><th>Producer</th><th>UTC</th><th>x</th><th>w</th><th>dx</th></tr></thead><tbody id="rows"></tbody></table></div>
+  </aside>
+</main>
+<section><h2 id="count">Pieces</h2><div class="gallery" id="gallery"></div></section>
+<section><h2>48 px</h2><div class="thumbs" id="thumbs"></div></section>
+<script>
+const WASM_B64 = "__WASM_B64__";
+const CHAIN = __CHAIN_JSON__;
+const PHASES = ["day", "dawn", "dusk", "night"];
+let ex, mem, W, view = "full", phase = -1, current;
+
+const unhex = (h) => Uint8Array.from(h.match(/../g), (b) => parseInt(b, 16));
+const short = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
+
+function load(piece) {
+  ex.set_count(piece.floors.length);
+  ex.set_foundation(Math.min(Number(piece.foundation), 0xffffffff));
+  const dv = new DataView(mem.buffer);
+  piece.floors.forEach((f, i) => {
+    const p = ex.floor_ptr(i), v = new Uint8Array(mem.buffer, p, ex.floor_size());
+    v.set(unhex(f.sig), 0); v.set(unhex(f.producer), 64); v.set(unhex(f.hash), 96);
+    dv.setUint32(p + 128, f.hour, true); dv.setInt32(p + 132, f.x, true); dv.setUint32(p + 136, f.w, true); dv.setInt32(p + 140, f.dx, true);
+  });
+}
+
+function settleMatches(piece) {
+  load(piece); ex.settle();
+  const dv = new DataView(mem.buffer);
+  return piece.floors.every((f, i) => { const p = ex.floor_ptr(i); return dv.getInt32(p + 132, true) === f.x && dv.getUint32(p + 136, true) === f.w && dv.getInt32(p + 140, true) === f.dx; });
+}
+
+function paint(canvas, piece, mode, at) {
+  load(piece); ex.render_at(at ?? -1);
+  const framed = mode === "frame";
+  if (framed) ex.frame();
+  const H = framed ? 1024 : ex.img_h();
+  canvas.width = W; canvas.height = H;
+  canvas.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(mem.buffer, framed ? ex.frame_ptr() : ex.img_ptr(), W * H * 4).slice(), W, H), 0, 0);
+}
+
+const lightOf = (piece) => piece.floors.length ? PHASES[ex.phase_of(piece.floors[piece.floors.length - 1].hour)] : "-";
+const set = (id, v) => { document.getElementById(id).textContent = v; };
+
+function show(piece) {
+  current = piece;
+  paint(document.getElementById("big"), piece, view, phase);
+  set("title", `No. ${piece.id}`);
+  set("state", piece.state);
+  set("floors", piece.floors.length);
+  set("light", `${lightOf(piece)}${phase >= 0 ? ` (showing ${PHASES[phase]})` : ""}`);
+  set("foundation", `${Number(piece.foundation).toLocaleString()} THRU raw`);
+  set("owner", piece.state === "demolished" ? "-" : short(piece.owner));
+  set("slot", Number(piece.mintedSlot).toLocaleString());
+  document.getElementById("rows").replaceChildren(...piece.floors.map((f, i) => {
+    const tr = document.createElement("tr");
+    for (const v of [i + 1, short(f.signer), f.producer.slice(0, 8), `${String(f.hour).padStart(2, "0")}:00`, f.x, f.w, f.dx]) { const td = document.createElement("td"); td.textContent = v; tr.append(td); }
+    return tr;
+  }));
+  document.querySelectorAll(".gallery figure").forEach((fig) => fig.classList.toggle("sel", Number(fig.dataset.id) === piece.id));
+}
+
+function toggle(barId, attr, apply) {
+  document.getElementById(barId).onclick = (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    document.querySelectorAll(`#${barId} button`).forEach((x) => x.classList.toggle("on", x === b));
+    apply(b.dataset[attr]); show(current);
+  };
+}
+toggle("views", "v", (v) => { view = v; });
+toggle("lights", "p", (p) => { phase = Number(p); });
+document.getElementById("theme").onclick = () => { const r = document.documentElement; const dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; r.dataset.theme = dark ? "light" : "dark"; };
+
+(async () => {
+  const { instance } = await WebAssembly.instantiate(Uint8Array.from(atob(WASM_B64), (c) => c.charCodeAt(0)), {});
+  ex = instance.exports; mem = ex.memory; W = ex.img_w();
+  const pieces = CHAIN.pieces;
+  set("read", `read ${CHAIN.readAt.slice(0, 16).replace("T", " ")} UTC`);
+  set("count", `${pieces.length} pieces · ${pieces.reduce((a, p) => a + p.floors.length, 0)} floors`);
+  const mismatched = pieces.filter((p) => !settleMatches(p)).map((p) => p.id);
+  document.body.dataset.settle = mismatched.length ? `mismatch ${mismatched.join(",")}` : "match";
+  const g = document.getElementById("gallery"), t = document.getElementById("thumbs");
+  for (const piece of pieces) {
+    const fig = document.createElement("figure"), c = document.createElement("canvas");
+    fig.dataset.id = piece.id;
+    if (piece.state === "demolished") fig.classList.add("gone");
+    paint(c, piece, "frame");
+    const cap = document.createElement("figcaption");
+    cap.textContent = `No. ${piece.id} · ${piece.floors.length} · ${piece.state === "demolished" ? "demolished" : lightOf(piece)}`;
+    fig.onclick = () => { show(piece); window.scrollTo({ top: 0, behavior: "smooth" }); };
+    fig.append(c, cap); g.append(fig);
+    const th = document.createElement("canvas"); paint(th, piece, "frame"); t.append(th);
+  }
+  show(pieces.find((p) => p.state === "live" && p.floors.length > 1) ?? pieces[0]);
+})();
+</script>
+</body>
+</html>

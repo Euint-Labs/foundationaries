@@ -1,0 +1,9 @@
+node_modules
+art/*.wasm
+art/chain.html
+art/compose.html
+art/sample.html
+art/sheet.html
+art/world.html
+chain/pieces.json
+program/build
